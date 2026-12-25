@@ -58,17 +58,17 @@ jobs:
       - run: npm run build
 
   secrets:
-    uses: chanwit-devops-lab/ci-workflows/.github/workflows/secret-scan.yml@1.0.0
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/secret-scan.yml@1.1.0
 
   dependencies:
-    uses: chanwit-devops-lab/ci-workflows/.github/workflows/dependency-scan.yml@feat/container-image
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/dependency-scan.yml@1.1.0
 
   codeql:
     permissions:
       contents: read
       actions: read
       security-events: write
-    uses: chanwit-devops-lab/ci-workflows/.github/workflows/codeql.yml@feat/container-image
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/codeql.yml@1.1.0
     with:
       languages: '["python", "javascript-typescript", "actions"]'
 
@@ -82,7 +82,7 @@ jobs:
       contents: read
       packages: write
       id-token: write
-    uses: chanwit-devops-lab/ci-workflows/.github/workflows/container-image.yml@feat/container-image
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/container-image.yml@1.1.0
     with:
       image: ghcr.io/chanwit-devops-lab/vote-${{ matrix.part }}
       context: ${{ matrix.part }}
