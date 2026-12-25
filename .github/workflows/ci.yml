@@ -1,0 +1,89 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  back:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: back
+    services:
+      postgres:
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U postgres" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - run: uv sync --frozen
+      - run: uv run --frozen ruff format --check .
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen pytest -q
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/postgres
+
+  front:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+
+  secrets:
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/secret-scan.yml@1.0.0
+
+  dependencies:
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/dependency-scan.yml@feat/container-image
+
+  codeql:
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/codeql.yml@feat/container-image
+    with:
+      languages: '["python", "javascript-typescript", "actions"]'
+
+  image:
+    needs: [back, front, secrets, dependencies, codeql]
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [back, front]
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/container-image.yml@feat/container-image
+    with:
+      image: ghcr.io/chanwit-devops-lab/vote-${{ matrix.part }}
+      context: ${{ matrix.part }}
+      push: ${{ github.event_name == 'push' }}
