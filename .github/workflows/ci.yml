@@ -62,7 +62,7 @@ jobs:
       contents: read
       actions: read
       security-events: write
-    uses: chanwit-devops-lab/ci-workflows/.github/workflows/secret-scan.yml@1.2.0
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/secret-scan.yml@1.3.0
     with:
       upload_results: ${{ github.event_name == 'push' }}
 
@@ -71,7 +71,7 @@ jobs:
       contents: read
       actions: read
       security-events: write
-    uses: chanwit-devops-lab/ci-workflows/.github/workflows/dependency-scan.yml@1.2.0
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/dependency-scan.yml@1.3.0
     with:
       upload_results: ${{ github.event_name == 'push' }}
 
@@ -80,7 +80,7 @@ jobs:
       contents: read
       actions: read
       security-events: write
-    uses: chanwit-devops-lab/ci-workflows/.github/workflows/codeql.yml@1.2.0
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/codeql.yml@1.3.0
     with:
       languages: '["python", "javascript-typescript", "actions"]'
 
@@ -96,9 +96,34 @@ jobs:
       security-events: write
       packages: write
       id-token: write
-    uses: chanwit-devops-lab/ci-workflows/.github/workflows/container-image.yml@1.2.0
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/container-image.yml@1.3.0
     with:
       image: ghcr.io/chanwit-devops-lab/vote-${{ matrix.part }}
       context: ${{ matrix.part }}
       push: ${{ github.event_name == 'push' }}
       upload_results: ${{ github.event_name == 'push' }}
+
+  # Both wait for the GitHub App: they are skipped until the repo variable
+  # PROMOTION_APP_CLIENT_ID and the secret PROMOTION_APP_PRIVATE_KEY exist.
+  nonprod:
+    needs: image
+    if: github.event_name == 'push' && vars.PROMOTION_APP_CLIENT_ID != ''
+    permissions: {}
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/promote.yml@1.3.0
+    with:
+      file: apps/vote/nonprod.yaml
+      auto_merge: true
+      client_id: ${{ vars.PROMOTION_APP_CLIENT_ID }}
+    secrets:
+      private_key: ${{ secrets.PROMOTION_APP_PRIVATE_KEY }}
+
+  # Never merges by itself: merging this pull request is the prod approval.
+  prod:
+    needs: nonprod
+    permissions: {}
+    uses: chanwit-devops-lab/ci-workflows/.github/workflows/promote.yml@1.3.0
+    with:
+      file: apps/vote/prod.yaml
+      client_id: ${{ vars.PROMOTION_APP_CLIENT_ID }}
+    secrets:
+      private_key: ${{ secrets.PROMOTION_APP_PRIVATE_KEY }}
