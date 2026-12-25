@@ -14,6 +14,8 @@ RUN --mount=type=secret,id=ca \
 
 FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+# Nothing installs packages at run time, and pip bundles an outdated setuptools.
+RUN rm -rf /usr/local/lib/python3.14/site-packages/pip* /usr/local/lib/python3.14/ensurepip /usr/local/bin/pip*
 WORKDIR /app
 COPY --from=build /app/.venv .venv
 COPY alembic.ini ./
