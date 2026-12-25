@@ -1,0 +1,11 @@
+# Exception to actions/unpinned-tag, for this organization's workflows only.
+# Reason: release tags in ci-workflows cannot be moved or deleted (ruleset
+#         "immutable-tags"), and the image signature policy relies on the tag
+#         to tell a released workflow from an unreleased commit.
+# Review by: 2027-06-30
+extensions:
+  - addsTo:
+      pack: codeql/actions-all
+      extensible: trustedActionsOwnerDataModel
+    data:
+      - ["chanwit-devops-lab"]
