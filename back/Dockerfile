@@ -9,7 +9,7 @@ COPY pyproject.toml uv.lock ./
 # The "ca" secret is only for local builds behind a TLS-inspecting proxy. It
 # never ends up in a layer.
 RUN --mount=type=secret,id=ca \
-    if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi; \
+    if [ -s /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi; \
     uv sync --frozen --no-dev --no-cache
 
 FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0

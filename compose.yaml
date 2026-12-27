@@ -1,0 +1,51 @@
+# The whole app on one machine, built from this checkout. Local use only:
+# deployments go through the pipeline and the gitops repo.
+name: vote-local
+
+services:
+  # Single entry point: /api goes to back, everything else to front.
+  gateway:
+    image: vote-front:local # only for the nginx inside it
+    pull_policy: never
+    ports: ["127.0.0.1:${VOTE_PORT:-7112}:8080"]
+    volumes: ["./local/gateway.conf:/etc/nginx/nginx.conf:ro"]
+    depends_on: [front, back]
+
+  front:
+    image: vote-front:local
+    build: { context: front, secrets: [ca] }
+
+  back:
+    image: vote-back:local
+    build: { context: back, secrets: [ca] }
+    environment: &back-env
+      DATABASE_URL: postgresql://postgres:local-only@db/postgres
+      COOKIE_SECURE: "false" # plain HTTP on localhost
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  migrate:
+    image: vote-back:local
+    pull_policy: never
+    command: ["alembic", "upgrade", "head"]
+    environment: *back-env
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: local-only
+    volumes: ["votes:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  votes:
+
+# Empty unless CA_BUNDLE is set, which only a TLS-inspecting proxy needs.
+secrets:
+  ca:
+    file: ${CA_BUNDLE:-/dev/null}
