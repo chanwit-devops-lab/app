@@ -9,6 +9,20 @@ A small voting app used to exercise the DevOps lab end to end.
 
 One browser has one vote, tracked with a cookie. Voting again changes the vote.
 
+## Run it on your machine
+
+```bash
+docker compose up -d --build   # http://127.0.0.1:7112
+docker compose logs -f back
+docker compose down            # add -v to delete the votes too
+```
+
+Set `VOTE_PORT` to use another port. Behind a TLS-inspecting proxy, set
+`CA_BUNDLE` to the path of your CA bundle first.
+
+These images stay on your machine. The clusters accept only images that the
+pipeline signed.
+
 ## Run the checks
 
 ```bash
